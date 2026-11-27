@@ -1,519 +1,158 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-  <meta name="google-site-verification" content="Io5PBEGCOEzWaL7oGOG-6-qHqYLZsvb7vAXvdoEF-1Y" />
-  <meta name="msvalidate.01" content="D97AB8CB8C1A3EA2683CC95DBCD5B305" />
   <meta charset="utf-8">
-  <meta name="description"
-        content="Robotic grasping in scenes with transparent and specular objects presents great challenges for methods relying on accurate depth information. In this paper, we introduce NeuGrasp, a neural surface reconstruction method that leverages background priors for material-agnostic grasp detection. NeuGrasp integrates transformers and global prior volumes to aggregate multi-view features with spatial encoding, enabling robust surface reconstruction in narrow and sparse viewing conditions. By focusing on foreground objects through residual feature enhancement and refining spatial perception with an occupancy-prior volume, NeuGrasp excels in handling objects with transparent and specular surfaces. Extensive experiments in both simulated and real-world scenarios show that NeuGrasp outperforms state-of-the-art methods in grasping while maintaining comparable reconstruction quality.">
-  <meta name="keywords" content="NeuGrasp, GraspNeRF, NeRF, neural surface reconstruction, neural radiance field, transparent object grasping, 6-DoF grasp detection, background priors, AI">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NeuGrasp</title>
-
-  <!--   Global site tag (gtag.js) - Google Analytics -->
-  <!-- 引入Google Analytics脚本，用于跟踪网页的访问数据。 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PYVRSFMDRL"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-
-    function gtag() {
-      dataLayer.push(arguments);
-    }
-
-    gtag('js', new Date());
-
-    gtag('config', 'G-PYVRSFMDRL');
-  </script>
-
-  <!-- 引入外部字体和CSS样式文件，用于美化网页。 -->
-  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
-        rel="stylesheet">
-
-  <link rel="stylesheet" href="./static/css/bulma.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
-  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
-  <link rel="stylesheet" href="./static/css/index.css">
-  <link rel="icon" href="./static/images/Fig1_600.png">
-
-  <!-- 引入jQuery和FontAwesome等JavaScript库，用于增强网页的功能和交互性。 -->
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-  <script defer src="./static/js/fontawesome.all.min.js"></script>
-  <script src="./static/js/bulma-carousel.min.js"></script>
-  <script src="./static/js/bulma-slider.min.js"></script>
-  <script src="./static/js/index.js"></script>
+  <meta name="google-site-verification" content="Io5PBEGCOEzWaL7oGOG-6-qHqYLZsvb7vAXvdoEF-1Y">
+  <meta name="msvalidate.01" content="D97AB8CB8C1A3EA2683CC95DBCD5B305">
+  <meta name="description" content="NeuGrasp uses background views to reconstruct transparent and reflective objects and predict 6-DoF robot grasps from sparse RGB images. ICRA 2025.">
+  <meta name="citation_title" content="NeuGrasp: Generalizable Neural Surface Reconstruction with Background Priors for Material-Agnostic Object Grasp Detection">
+  <meta name="citation_author" content="Qingyu Fan">
+  <meta name="citation_author" content="Yinghao Cai">
+  <meta name="citation_author" content="Chao Li">
+  <meta name="citation_author" content="Wenzhe He">
+  <meta name="citation_author" content="Xudong Zheng">
+  <meta name="citation_author" content="Tao Lu">
+  <meta name="citation_author" content="Bin Liang">
+  <meta name="citation_author" content="Shuo Wang">
+  <meta name="citation_conference_title" content="2025 IEEE International Conference on Robotics and Automation (ICRA)">
+  <meta name="citation_publication_date" content="2025">
+  <meta name="citation_firstpage" content="3197">
+  <meta name="citation_lastpage" content="3203">
+  <meta name="citation_doi" content="10.1109/ICRA55743.2025.11127348">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2503.03511">
+  <link rel="canonical" href="https://neugrasp.github.io/">
+  <title>NeuGrasp · ICRA 2025</title>
+  <link rel="icon" href="static/images/logo.png" type="image/png">
+  <link rel="stylesheet" href="static/css/project.css">
+  <script defer src="static/js/project.js"></script>
 </head>
 <body>
-
-<!-- 创建一个导航栏，包含主页链接和更多研究项目的下拉菜单 -->
-<nav class="navbar" role="navigation" aria-label="main navigation">
-    <div class="navbar-brand">
-        <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
-        </a>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar" id="top">
+    <div class="shell bar-inner">
+      <a href="#top" class="wordmark">NeuGrasp</a>
+      <nav aria-label="Page sections">
+        <a href="#overview">Overview</a><a href="#experiments">Experiments</a><a href="#method">Method</a><a href="#citation">Citation</a>
+      </nav>
     </div>
-    <div class="navbar-menu">
-        <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
-            <a class="navbar-item" href="https://fanqyu.github.io/">
-      <span class="icon">
-          <i class="fas fa-home"></i>
-      </span>
-            </a>
-
-            <!--      <div class="navbar-item has-dropdown is-hoverable">-->
-            <!--        <a class="navbar-link">-->
-            <!--          More Related Research-->
-            <!--        </a>-->
-            <!--        <div class="navbar-dropdown">-->
-            <!--          <a class="navbar-item" href="https://pointw.github.io/equi_rl_page/">-->
-            <!--            Equivairant Reinforcement Learning-->
-            <!--          </a>-->
-            <!--          <a class="navbar-item" href="https://pointw.github.io/equi_q_page/">-->
-            <!--            Equivariant Q-Learning-->
-            <!--          </a>-->
-            <!--          <a class="navbar-item" href="https://pointw.github.io/equi_robot_page/">-->
-            <!--            On Robot Equivariant Learning-->
-            <!--          </a>-->
-            <!--          <a class="navbar-item" href="https://pointw.github.io/extrinsic_page/">-->
-            <!--            Extrinsic Equivariance-->
-            <!--          </a>-->
-            <!--        </div>-->
-            <!--      </div>-->
-        </div>
-
-    </div>
-</nav>
-
-<!-- 展示研究项目的标题、作者、链接（论文、arXiv、视频、代码和数据） -->
-<section class="hero">
-  <div class="hero-body">
-    <div class="container is-max-desktop">
-      <div class="columns is-centered">
-        <div class="column has-text-centered">
-          <h1 class="title is-1 publication-title">NeuGrasp: Generalizable Neural Surface Reconstruction with Background Priors for Material-Agnostic Object Grasp Detection</h1>
-          <div class="is-size-5 publication-authors">
-            <span class="author-block">
-              <a href="https://fanqyu.github.io/">Qingyu Fan</a><sup>1,2,3</sup>,
-            </span>
-            <span class="author-block">
-              <a href="https://sites.google.com/site/caiyinghao">Yinghao Cai</a><sup>1,2†</sup>,
-            </span>
-            <span class="author-block">
-              Chao Li<sup>3</sup>,
-            </span>
-            <span class="author-block">
-              Wenzhe He<sup>3</sup>,
-            </span>
-            <span class="author-block">
-              Xudong Zheng<sup>3</sup>,
-            </span>   
-            <span class="author-block">
-              Tao Lu<sup>1</sup>,
-            </span>
-            <span class="author-block">
-              <a href="https://scholar.google.com/citations?hl=en&user=mpchz3sAAAAJ&view_op=list_works&sortby=pubdate ">Bin Liang</a><sup>3</sup>,
-            </span>
-            <span class="author-block">
-              <a href="https://scholar.google.com/citations?user=XL9j2UUAAAAJ&hl=en">Shuo Wang</a><sup>1,2</sup>
-            </span>  
-          </div>
-
-          <div class="is-size-5 publication-authors">
-            <span class="author-block"><sup>1</sup>State Key Laboratory of Multimodal Artificial Intelligence Systems, Institute of Automation, Chinese Academy of Sciences</span><br>
-            <span class="author-block"><sup>2</sup>School of Artificial Intelligence, University of Chinese Academy of Sciences</span><br>
-            <span class="author-block"><sup>3</sup>Qiyuan Lab</span>
-          </div>
-
-          <p>† corresponding author</p>
-
-          <div class="column has-text-centered">
-            <div class="publication-links">
-              <!-- PDF Link. -->
-              <span class="link-block">
-                <a href="https://arxiv.org/pdf/2503.03511"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fas fa-file-pdf"></i>
-                  </span>
-                  <span>Paper</span>
-                </a>
-              </span>
-              <span class="link-block">
-                <a href="https://arxiv.org/abs/2503.03511"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="ai ai-arxiv"></i>
-                  </span>
-                  <span>arXiv</span>
-                </a>
-              </span>
-              <!-- Video Link. -->
-              <span class="link-block">
-                <a href="https://youtu.be/jnJgKZYgt28"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fab fa-youtube"></i>
-                  </span>
-                  <span>Video</span>
-                </a>
-              </span>
-              <!-- Code Link. -->
-              <span class="link-block">
-                <a href="https://github.com/Fanqyu/NeuGrasp"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fab fa-github"></i>
-                  </span>
-                  <span>Code</span>
-                  </a>
-              </span>
-              <!-- Dataset Link. -->
-              <span class="link-block">
-                <a href="https://drive.google.com/file/d/15IVQq2WghkstxXxw54Q3VAaMHXRaBlFz/view?usp=sharing"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="far fa-images"></i>
-                  </span>
-                  <span>Data</span>
-                  </a>
-            </div>
-
+  </header>
+  <main id="main">
+    <div class="shell">
+      <header class="masthead">
+        <div class="mast-copy">
+          <p class="venue"><a href="https://doi.org/10.1109/ICRA55743.2025.11127348">ICRA 2025</a></p>
+          <h1>NeuGrasp: Generalizable Neural Surface Reconstruction with Background Priors for Material-Agnostic Object Grasp Detection</h1>
+          <div class="resources" aria-label="Project resources">
+            <a class="primary" href="https://arxiv.org/pdf/2503.03511">Paper PDF</a>
+            <a href="https://arxiv.org/abs/2503.03511">arXiv</a>
+            <a href="https://github.com/Qingyu-Fan/NeuGrasp">Code</a>
+            <a href="https://drive.google.com/file/d/15IVQq2WghkstxXxw54Q3VAaMHXRaBlFz/view?usp=sharing">Dataset</a>
+            <a href="#video">Video</a>
           </div>
         </div>
+        <figure class="sequence">
+          <div class="frame"><img src="static/images/neu-approach.webp" width="600" height="892" fetchpriority="high" alt="An open gripper approaching a green glass bottle beside a metal cup and a toy"><span>Approach</span></div>
+          <div class="frame"><img src="static/images/neu-lift.webp" width="600" height="892" fetchpriority="high" alt="The gripper lifting the green bottle clear of the tabletop"><span>Lift</span></div>
+        </figure>
+      </header>
+      <div class="credits">
+        <p class="authors"><span>Qingyu Fan<sup>1,2,3</sup></span>, <span>Yinghao Cai<sup>1,2,†</sup></span>, <span>Chao Li<sup>3</sup></span>, <span>Wenzhe He<sup>3</sup></span>, <span>Xudong Zheng<sup>3</sup></span>, <span>Tao Lu<sup>1</sup></span>, <span>Bin Liang<sup>3</sup></span>, <span>Shuo Wang<sup>1,2</sup></span></p>
+        <ul class="affiliations">
+          <li><sup>1</sup> State Key Laboratory of Multimodal Artificial Intelligence Systems, Institute of Automation, Chinese Academy of Sciences</li>
+          <li><sup>2</sup> School of Artificial Intelligence, University of Chinese Academy of Sciences</li>
+          <li><sup>3</sup> Qiyuan Lab <span class="corresponding">† Corresponding author</span></li>
+        </ul>
       </div>
-    </div>
-  </div>
-</section>
 
-<section class="hero teaser">
-  <div class="container is-max-desktop">
-      <div class="hero-body" style="text-align: center;">
-        <img src="./static/images/Fig1-2_300.png" alt="Teaser Image" width="60%" /><br>
-          <div class="columns is-centered has-text-centered">
-            <div class="column is-four-fifths">
-              <div class="content has-text-justified">
-                <p>
-                  <strong>Fig. 1. Overview of NeuGrasp.</strong> We introduce a generalizable method that utilizes background priors within a neural implicit surface framework to achieve real-time scene reconstruction and material-agostic grasping from observations within a narrow field of view.
-                </p>
-              </div>
-            </div>
+      <section class="section" id="overview">
+        <div class="overview-grid">
+          <div>
+            <h2>Overview</h2>
+            <p class="lead">Glass and polished metal can leave holes in a depth map. We reconstruct these surfaces from four RGB views taken with a wrist-mounted camera.</p>
+            <p>We first photograph the empty workspace from the same viewpoints. NeuGrasp compares each scene with those reference images to identify foreground surfaces, then uses the reconstructed geometry to predict 6-DoF grasps. The same background images can be reused for subsequent scenes.</p>
           </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-<section class="hero is-light is-small">
-  <div class="hero-body">
-    <div class="container">
-
-      <h2 class="title is-4 has-text-centered">NeuGrap</h2>
-      
-      <div id="results-carousel" class="carousel results-carousel">
-        
-        <!-- VIDEOS -->
-        <div class="item item-steve">
-          <video poster="" id="transparent" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/transparent_cmprs.mp4"
-                    type="video/mp4">
-          </video>
+          <figure class="overview-figure">
+            <a href="static/images/Fig1-2_300.png" aria-label="Open the full-resolution overview figure"><img src="static/images/Fig1-2_300.png" alt="Four viewpoints over a 60-degree arc, a grasp in simulation, and the same pipeline on a real robot" loading="lazy"></a>
+            <figcaption>Four camera views span a 60° arc. The reconstructed surface supports grasp prediction in simulation and on the robot.</figcaption>
+          </figure>
         </div>
-        <div class="item item-chair-tp">
-          <video poster="" id="pile2" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/pile2_cmprs.mp4"
-                    type="video/mp4">
-          </video>
+      </section>
+      <section class="section" id="experiments">
+        <h2>Real-robot experiments</h2>
+        <p class="section-intro">We tested the simulation-trained model on a UR5 with a wrist-mounted camera and a two-finger gripper. For NeuGrasp-RA, we fine-tuned the same model on real images and grasp labels.</p>
+        <div class="materials">
+          <figure>
+            <video autoplay muted loop playsinline preload="metadata" data-local-poster="static/images/transparent-preview.jpg" src="static/videos/transparent-preview.mp4" width="360" height="480" aria-label="NeuGrasp grasping transparent objects"></video>
+            <figcaption>Transparent objects</figcaption>
+          </figure>
+          <figure>
+            <video autoplay muted loop playsinline preload="metadata" data-local-poster="static/images/specular-preview.jpg" src="static/videos/specular-preview.mp4" width="360" height="480" aria-label="NeuGrasp grasping reflective metal objects"></video>
+            <figcaption>Specular objects</figcaption>
+          </figure>
+          <figure>
+            <video autoplay muted loop playsinline preload="metadata" poster="static/images/diffuse-preview.jpg" src="static/videos/diffuse-preview.mp4" aria-label="NeuGrasp grasping low-contrast objects with diffuse surfaces"></video>
+            <figcaption>Low-contrast diffuse objects</figcaption>
+          </figure>
+          <figure>
+            <video autoplay muted loop playsinline preload="metadata" poster="static/images/ra-preview.jpg" src="static/videos/ra-preview.mp4" aria-label="NeuGrasp-RA lifting a green bottle lying on its side"></video>
+            <figcaption>Bottle grasp with NeuGrasp-RA</figcaption>
+          </figure>
         </div>
-        <div class="item item-shiba">
-          <video poster="" id="packed2" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/packed2_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-shiba">
-          <video poster="" id="pile1" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/pile1_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-fullbody">
-          <video poster="" id="packed1" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/packed1_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-blueshirt">
-          <video poster="" id="packed4" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/packed4_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-mask">
-          <video poster="" id="packed6" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/packed6_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-coffee">
-          <video poster="" id="packed5" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/packed5_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="packed3" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp/packed3_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-  
-
-<section class="hero is-light is-small">
-  <div class="hero-body">
-    <div class="container">
-
-      <h2 class="title is-4 has-text-centered">NeuGrap-RA</h2>
-      
-      <div id="results-carousel" class="carousel results-carousel">
-        
-        <!-- VIDEOS -->
-        <div class="item item-steve">
-          <video poster="" id="transparent" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/transparent_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-chair-tp">
-          <video poster="" id="specular" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/specular_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-shiba">
-          <video poster="" id="pile6" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/pile6_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-fullbody">
-          <video poster="" id="pile7" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/pile7_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-blueshirt">
-          <video poster="" id="packed4" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/packed4_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-mask">
-          <video poster="" id="packed3" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/packed3_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-coffee">
-          <video poster="" id="packed1" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/packed1_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="pile1" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/pile1_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="pile2" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/pile2_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="pile4" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/pile4_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="pile5" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/pile5_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="packed2" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/packed2_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="packed5" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/packed5_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="packed6" autoplay controls muted loop playsinline height="25%">
-            <source src="./static/videos/NeuGrasp-RA/packed6_cmprs.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-
-<section class="section">
-  <div class="container is-max-desktop">
-    <!-- Abstract. -->
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Abstract</h2>
-        <div class="content has-text-justified">
-          <p>
-            Robotic grasping in scenes with transparent and specular objects presents great challenges for methods relying on accurate depth information. In this paper, we introduce NeuGrasp, a neural surface reconstruction method that leverages background priors for material-agnostic grasp detection. NeuGrasp integrates transformers and global prior volumes to aggregate multi-view features with spatial encoding, enabling robust surface reconstruction in narrow and sparse viewing conditions. By focusing on foreground objects through residual feature enhancement and refining spatial perception with an occupancy-prior volume, NeuGrasp excels in handling objects with transparent and specular surfaces. Extensive experiments in both simulated and real-world scenarios show that NeuGrasp outperforms state-of-the-art methods in grasping while maintaining comparable reconstruction quality.
-          </p>
-        </div>
-      </div>
-    </div>
-    <!--/ Abstract. -->
-
-    <!-- Paper video. -->
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Video</h2>
-        <div class="publication-video">
-          <iframe src="https://www.youtube.com/embed/jnJgKZYgt28?si=b52EHjr_yBXgXRFi"
-                  frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-<!--           <video poster="" id="toby" controls muted loop playsinline height="100%">
-            <source src="./static/videos/NeuGrasp_1080_compressed2.mp4"
-                    type="video/mp4"> -->
-          </video>
-        </div>
-      </div>
-    </div>
-    <!--/ Paper video. -->
-
-    <!--     Method -->
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Method</h2>
-        <img src="./static/images/Fig2_600.png" alt="Teaser Image" width="100%" /><br>
-          <div class="columns is-centered has-text-centered">
-            <div class="content has-text-justified">
-              <p>
-                <strong>Fig. 2. Framework of NeuGrasp.</strong> NeuGrasp leverages background priors for neural surface reconstruction and material-agnostic grasp detection. A Residual Feature Enhancement module is proposed to enhance the model attention on foreground objects instead of irrelevant background information. We build an occupancy-prior volume from residual features and a shape-prior volume from scene features. These volumes are then combined with multi-view features using Residual and Source View Transformers, which are further refined by a Ray Transformer to capture geometric details. The resulting unified view feature and attention-weighted features are decoded into a signed distance function and converted into a radiance field. Finally, the grasping module maps the reconstructed geometry to 6-DoF grasp poses, enabling end-to-end training. 
-              </p>
-            </div>
+        <div class="adaptation">
+          <div>
+            <h3>Grasping in clutter</h3>
+            <p>Each run started with five household objects, either dropped into a pile or packed together upright. The objects used for testing were held out during real-world fine-tuning.</p>
+            <a href="https://github.com/neugrasp/neugrasp.github.io/tree/main/static/videos">Original trial recordings</a>
           </div>
-      </div>
-    </div>
-    <!--     Method -->
-  </div>
-</section>
-
-  
-
-<section class="section">
-  <div class="container is-max-desktop">
-
-    <div class="columns is-centered">
-      
-    <!-- Concurrent Work. -->
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-full-width">
-        <h2 class="title is-3">Acknowledgements</h2>
-
-        <div class="content has-text-justified">
-          <p>
-            We would like to thank the authors of <a href="https://github.com/ethz-asl/vgn">VGN</a> and <a href="https://pku-epic.github.io/GraspNeRF/\">GraspNeRF</a> for making their work publicly available.
-          </p>
+          <table>
+              <caption>Objects removed over 25 runs per setting</caption>
+              <thead><tr><th scope="col">Model</th><th scope="col">Pile</th><th scope="col">Packed</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">NeuGrasp</th><td>72 / 125</td><td>106 / 125</td></tr>
+                <tr><th scope="row">NeuGrasp-RA</th><td>120 / 125</td><td>121 / 125</td></tr>
+              </tbody>
+          </table>
         </div>
-      </div>
-    </div>
-    <!--/ Concurrent Work. -->
-
-  </div>
-</section>
-
-<!-- BIBTEX_REFERENCE_DATA -->
-<!-- <section class="section" id="BibTeX">
-  <div class="container is-max-desktop content">
-    <h2 class="title">BibTeX</h2>
-    <pre><code>@article{park2021nerfies,
-  author    = {Qingyu Fan, Yinghao Cai, Chao Li, Wenzhe He, Xudong Zheng, Tao Lu, Bin Liang, Shuo Wang},
-  title     = {NeuGrasp: Generalizable Neural Surface Reconstruction with Background Priors for Material-Agnostic Object Grasp Detection},
-  journal   = {XXXX},
-  year      = {2025},
+      </section>
+      <section class="section" id="method">
+        <h2>Method</h2>
+        <p class="section-intro">We train surface reconstruction and grasp detection jointly from multi-view RGB images and grasp labels, without depth supervision.</p>
+        <figure class="pipeline">
+          <a href="static/images/Fig2_600.png" aria-label="Open the full-resolution method diagram"><img src="static/images/Fig2_600.png" alt="NeuGrasp architecture, from residual feature enhancement and prior volumes to signed distance reconstruction and 6-DoF grasp detection" loading="lazy"></a>
+          <figcaption><a href="static/images/Fig2_600.png">View full-size diagram</a></figcaption>
+        </figure>
+        <div class="method-notes">
+          <div><h3>Foreground cues</h3><p>Subtracting background features from scene features highlights objects that are difficult to distinguish in a single view. We project these residuals into 3D to estimate which regions of the workspace are occupied.</p></div>
+          <div><h3>Surface reconstruction</h3><p>View transformers fuse the image features with shape and occupancy priors. A ray transformer then aggregates features along each camera ray to estimate a signed distance field.</p></div>
+          <div><h3>Grasp detection</h3><p>For each candidate position, a 3D convolutional network reads the reconstructed geometry and predicts a grasp score, gripper orientation, and opening width.</p></div>
+        </div>
+      </section>
+      <section class="section video-section" id="video">
+        <div><h2>Paper video</h2><p>The presentation covers the camera trajectory, surface reconstruction, and grasping experiments.</p><a href="https://youtu.be/jnJgKZYgt28">Watch on YouTube</a></div>
+        <video class="full-video" autoplay muted loop playsinline preload="none" poster="static/images/neu-video.webp" aria-label="NeuGrasp paper video">
+          <source data-src="static/videos/NeuGrasp_1080_compressed2.mp4" type="video/mp4">
+        </video>
+      </section>
+      <section class="section" id="citation">
+        <div class="section-line"><h2>Citation</h2><a href="https://doi.org/10.1109/ICRA55743.2025.11127348">IEEE proceedings</a></div>
+        <pre><code>@inproceedings{fan2025neugrasp,
+  author = {Fan, Qingyu and Cai, Yinghao and Li, Chao and He, Wenzhe and
+            Zheng, Xudong and Lu, Tao and Liang, Bin and Wang, Shuo},
+  title = {{NeuGrasp}: Generalizable Neural Surface Reconstruction with
+           Background Priors for Material-Agnostic Object Grasp Detection},
+  booktitle = {2025 IEEE International Conference on Robotics and Automation (ICRA)},
+  pages = {3197--3203},
+  year = {2025},
+  doi = {10.1109/ICRA55743.2025.11127348}
 }</code></pre>
-  </div>
-</section> -->
-
-
-
-<section class="section">
-  <div class="container is-max-desktop">
-
-    <div class="columns is-centered">
-      
-    <!-- Contact. -->
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-full-width">
-        <h2 class="title is-3">Contact</h2>
-
-        <div class="content has-text-justified">
-          <p>If you have any questions, please feel free to contact us:</p>
-          <ul>
-            <li><strong>Qingyu Fan</strong>: <a href="mailto:fanqingyu23@mails.ucas.ac.cn">fanqingyu23@mails.ucas.ac.cn</a></li>
-            <li><strong>Yinghao Cai</strong>: <a href="mailto:yinghao.cai@ia.ac.cn">yinghao.cai@ia.ac.cn</a></li>
-          </ul>
-        </div>
-      </div>
+      </section>
+      <section class="section endmatter">
+        <div><h2>Acknowledgements</h2><p>We thank the authors of <a href="https://github.com/ethz-asl/vgn">VGN</a> and <a href="https://pku-epic.github.io/GraspNeRF/">GraspNeRF</a> for making their work publicly available.</p></div>
+        <div><h2>Contact</h2><p>Qingyu Fan · <a href="mailto:qingyu.fan.ai@outlook.com">qingyu.fan.ai@outlook.com</a><br>Yinghao Cai · <a href="mailto:yinghao.cai@ia.ac.cn">yinghao.cai@ia.ac.cn</a></p></div>
+      </section>
     </div>
-    <!--/ Contact. -->
-
-  </div>
-</section>
-
-  
-
-<footer class="footer">
-  <div class="container">
-    <div class="content has-text-centered">
-      <a class="icon-link"
-         href="RELATICE_LINK_TO_PDF">
-        <i class="fas fa-file-pdf"></i>
-      </a>
-      <a class="icon-link" href="https://github.com/Fanqyu" class="external-link" disabled>
-        <i class="fab fa-github"></i>
-      </a>
-    </div>
-    <div class="columns is-centered">
-      <div class="column is-8">
-        <div class="content">
-          <p>
-            This website template is borrowed from <a href="https://github.com/nerfies/nerfies.github.io">nerfies</a>.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</footer>
-
+  </main>
+  <footer><div class="shell footer-inner"><span>Project site originally adapted from <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>.</span><a href="#top">Back to top</a></div></footer>
 </body>
 </html>
